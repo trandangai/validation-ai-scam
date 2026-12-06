@@ -1,0 +1,270 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'trandangai@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringList(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() >= minLen
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 300));
+    }
+
+    function isValidStage(stage, expectedNum) {
+      return stage is map
+        && stage.keys().hasAll(['stageNumber', 'name', 'tactic', 'examplePhrase'])
+        && stage.keys().hasOnly(['stageNumber', 'name', 'tactic', 'examplePhrase'])
+        && stage.stageNumber is int && stage.stageNumber == expectedNum
+        && stage.name is string && stage.name.size() >= 2 && stage.name.size() <= 80
+        && stage.tactic is string && stage.tactic.size() >= 5 && stage.tactic.size() <= 300
+        && stage.examplePhrase is string && stage.examplePhrase.size() >= 5 && stage.examplePhrase.size() <= 300;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPlaybook(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'region', 'severity', 'summary',
+          'psychologicalTriggers', 'stages', 'redFlags', 'predictedNextMoves',
+          'safeCounterScripts', 'visibility', 'isSeed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'region', 'severity', 'summary',
+          'psychologicalTriggers', 'stages', 'redFlags', 'predictedNextMoves',
+          'safeCounterScripts', 'visibility', 'isSeed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.category in [
+          'Government Impersonation',
+          'Financial & Banking',
+          'Task & Employment',
+          'Crypto & Romance',
+          'Enterprise BEC',
+          'Deepfake & Family',
+          'Utility & Billing',
+          'Malicious App & APK'
+        ]
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 64
+        && data.severity in ['MEDIUM', 'HIGH', 'CRITICAL']
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600
+        && isValidStringList(data.psychologicalTriggers, 1, 6)
+        && data.stages is list && data.stages.size() == 4
+        && isValidStage(data.stages[0], 1)
+        && isValidStage(data.stages[1], 2)
+        && isValidStage(data.stages[2], 3)
+        && isValidStage(data.stages[3], 4)
+        && isValidStringList(data.redFlags, 1, 8)
+        && isValidStringList(data.predictedNextMoves, 1, 5)
+        && isValidStringList(data.safeCounterScripts, 1, 4)
+        && data.visibility in ['public', 'private']
+        && data.isSeed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScanHistory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'inputPreview', 'inputType', 'riskScore', 'riskLevel',
+          'matchedPlaybookId', 'matchedPlaybookTitle', 'activeStage',
+          'psychologicalTriggers', 'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'inputPreview', 'inputType', 'riskScore', 'riskLevel',
+          'matchedPlaybookId', 'matchedPlaybookTitle', 'activeStage',
+          'psychologicalTriggers', 'summary', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.inputPreview is string && data.inputPreview.size() >= 1 && data.inputPreview.size() <= 500
+        && data.inputType in ['text', 'screenshot']
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && data.riskLevel in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && isValidId(data.matchedPlaybookId)
+        && data.matchedPlaybookTitle is string && data.matchedPlaybookTitle.size() >= 2 && data.matchedPlaybookTitle.size() <= 160
+        && data.activeStage is int && data.activeStage >= 1 && data.activeStage <= 4
+        && isValidStringList(data.psychologicalTriggers, 0, 8)
+        && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVulnerabilityMetrics(m) {
+      return m is map
+        && m.keys().hasAll([
+          'authorityResistance', 'urgencyResistance', 'reciprocityResistance', 'isolationResistance'
+        ])
+        && m.keys().hasOnly([
+          'authorityResistance', 'urgencyResistance', 'reciprocityResistance', 'isolationResistance'
+        ])
+        && m.authorityResistance is number && m.authorityResistance >= 0 && m.authorityResistance <= 100
+        && m.urgencyResistance is number && m.urgencyResistance >= 0 && m.urgencyResistance <= 100
+        && m.reciprocityResistance is number && m.reciprocityResistance >= 0 && m.reciprocityResistance <= 100
+        && m.isolationResistance is number && m.isolationResistance >= 0 && m.isolationResistance <= 100;
+    }
+
+    function isValidImmunityProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'immunityScore', 'drillsCompleted', 'scansCompleted',
+          'trapsAvoided', 'trapsTriggered', 'vulnerabilityMetrics', 'recentDrillIds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'immunityScore', 'drillsCompleted', 'scansCompleted',
+          'trapsAvoided', 'trapsTriggered', 'vulnerabilityMetrics', 'recentDrillIds',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.immunityScore is int && data.immunityScore >= 0 && data.immunityScore <= 1000
+        && data.drillsCompleted is int && data.drillsCompleted >= 0 && data.drillsCompleted <= 100000
+        && data.scansCompleted is int && data.scansCompleted >= 0 && data.scansCompleted <= 100000
+        && data.trapsAvoided is int && data.trapsAvoided >= 0 && data.trapsAvoided <= 100000
+        && data.trapsTriggered is int && data.trapsTriggered >= 0 && data.trapsTriggered <= 100000
+        && isValidVulnerabilityMetrics(data.vulnerabilityMetrics)
+        && isValidStringList(data.recentDrillIds, 0, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Scam Playbooks Library
+    match /scam_playbooks/{playbookId} {
+      allow get: if isSignedIn()
+        && isValidId(playbookId)
+        && (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (existing().visibility == 'public' || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isEmailVerified()
+        && isValidId(playbookId)
+        && isValidPlaybook(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(playbookId)
+        && isValidPlaybook(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'region', 'severity', 'summary',
+              'psychologicalTriggers', 'stages', 'redFlags', 'predictedNextMoves',
+              'safeCounterScripts', 'visibility', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isEmailVerified()
+        && isValidId(playbookId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 2. Scan History (Immutable Per-User Forensic Logs)
+    match /scan_history/{scanId} {
+      allow get: if isSignedIn()
+        && isValidId(scanId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isEmailVerified()
+        && isValidId(scanId)
+        && isValidScanHistory(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isEmailVerified()
+        && isValidId(scanId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 3. Immunity Profiles (PII-Free, Strictly Private Per User)
+    match /immunity_profiles/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (userId == request.auth.uid || isAdmin());
+
+      allow list: if false;
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidImmunityProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidImmunityProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            userId == request.auth.uid
+            && existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'immunityScore', 'drillsCompleted', 'scansCompleted',
+              'trapsAvoided', 'trapsTriggered', 'vulnerabilityMetrics',
+              'recentDrillIds', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isEmailVerified()
+        && isValidId(userId)
+        && (userId == request.auth.uid || isAdmin());
+    }
+
+    // 4. Admins Lookup Collection (Read-Only from Client)
+    match /admins/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (userId == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}

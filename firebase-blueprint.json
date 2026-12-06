@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "ScamPlaybook": {
+      "title": "ScamPlaybook",
+      "description": "Structured social engineering archetype stored in Cloud Firestore for playbook grounding and simulation training.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator who published or seeded this playbook."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Concise human-readable title of the social engineering playbook."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Government Impersonation",
+            "Financial & Banking",
+            "Task & Employment",
+            "Crypto & Romance",
+            "Enterprise BEC",
+            "Deepfake & Family",
+            "Utility & Billing",
+            "Malicious App & APK"
+          ],
+          "description": "Threat taxonomy category."
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Primary geographic region or jurisdiction (e.g. Vietnam / APAC)."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["MEDIUM", "HIGH", "CRITICAL"],
+          "description": "Threat severity rating."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "description": "Brief overview of how the social engineering operation unfolds."
+        },
+        "psychologicalTriggers": {
+          "type": "array",
+          "description": "Bounded list (1-6) of psychological manipulation mechanisms exploited."
+        },
+        "stages": {
+          "type": "array",
+          "description": "Exact 4-stage timeline definitions (Hook/Rapport, Trust/Authority, Fear/Greed Escalation, Extraction)."
+        },
+        "redFlags": {
+          "type": "array",
+          "description": "Bounded list (1-8) of observable early warning signals."
+        },
+        "predictedNextMoves": {
+          "type": "array",
+          "description": "Bounded list (1-5) of typical scammer escalation steps."
+        },
+        "safeCounterScripts": {
+          "type": "array",
+          "description": "Bounded list (1-4) of neutralizing counter-responses."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Controls catalog visibility for query enforcement."
+        },
+        "isSeed": {
+          "type": "boolean",
+          "description": "Marks whether the playbook originated from the APAC/Vietnam curated baseline."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "region",
+        "severity",
+        "summary",
+        "psychologicalTriggers",
+        "stages",
+        "redFlags",
+        "predictedNextMoves",
+        "safeCounterScripts",
+        "visibility",
+        "isSeed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScanHistory": {
+      "title": "ScanHistory",
+      "description": "Immutable diagnostic record of an analyzed conversation or chat screenshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who ran the analysis."
+        },
+        "inputPreview": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Truncated excerpt of the analyzed transcript or screenshot description."
+        },
+        "inputType": {
+          "type": "string",
+          "enum": ["text", "screenshot"],
+          "description": "Modality of the analyzed submission."
+        },
+        "riskScore": {
+          "type": "number",
+          "description": "Computed manipulation risk score between 0 and 100."
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "description": "Categorical threat tier derived from riskScore."
+        },
+        "matchedPlaybookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the matched Firestore scam playbook or unknown_pattern."
+        },
+        "matchedPlaybookTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Title of the matched playbook."
+        },
+        "activeStage": {
+          "type": "integer",
+          "description": "Current active stage on the 4-stage timeline (1 to 4)."
+        },
+        "psychologicalTriggers": {
+          "type": "array",
+          "description": "Bounded list (0-8) of detected psychological triggers."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000,
+          "description": "Concise forensic summary produced by the multi-agent orchestrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "inputPreview",
+        "inputType",
+        "riskScore",
+        "riskLevel",
+        "matchedPlaybookId",
+        "matchedPlaybookTitle",
+        "activeStage",
+        "psychologicalTriggers",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "ImmunityProfile": {
+      "title": "ImmunityProfile",
+      "description": "User Digital Immunity Score, drill progress, and psychological resistance profile (strictly PII-free).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public handle or first name shown in the dashboard."
+        },
+        "immunityScore": {
+          "type": "integer",
+          "description": "Digital Immunity Score (0 to 1000)."
+        },
+        "drillsCompleted": {
+          "type": "integer",
+          "description": "Total completed 60-second ShieldCoach drills."
+        },
+        "scansCompleted": {
+          "type": "integer",
+          "description": "Total conversations analyzed in ScamAnatomy."
+        },
+        "trapsAvoided": {
+          "type": "integer",
+          "description": "Cumulative psychological traps successfully deflected."
+        },
+        "trapsTriggered": {
+          "type": "integer",
+          "description": "Cumulative psychological traps triggered during training."
+        },
+        "vulnerabilityMetrics": {
+          "type": "object",
+          "description": "Resistance scores (0-100) across False Authority, Manufactured Urgency, Reciprocity Trap, and Isolation."
+        },
+        "recentDrillIds": {
+          "type": "array",
+          "description": "Bounded list (0-10) of recently completed playbook IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "immunityScore",
+        "drillsCompleted",
+        "scansCompleted",
+        "trapsAvoided",
+        "trapsTriggered",
+        "vulnerabilityMetrics",
+        "recentDrillIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted server-provisioned admin role lookup record.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role identifier."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/scam_playbooks/{playbookId}": {
+      "schema": { "$ref": "#/entities/ScamPlaybook" },
+      "description": "Curated APAC/Vietnam and SME-added social engineering playbooks."
+    },
+    "/scan_history/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanHistory" },
+      "description": "Per-user immutable social engineering analysis records."
+    },
+    "/immunity_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/ImmunityProfile" },
+      "description": "Per-user Digital Immunity Score and ShieldCoach vulnerability metrics."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-only admin role marker collection."
+    }
+  }
+}

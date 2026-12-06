@@ -1,0 +1,8 @@
+{
+  "name": "ScamAnatomy & ShieldCoach",
+  "description": "AI-powered social engineering decoder and 60-second reflex training arena backed by live Firestore scam playbooks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
