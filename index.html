@@ -1,6 +1,20 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    <script>
+      window.addEventListener(
+        'error',
+        function (event) {
+          var src = event && event.filename ? String(event.filename) : '';
+          var stack = event && event.error && event.error.stack ? String(event.error.stack) : '';
+          if (src.indexOf('chrome-extension://') === 0 || (stack.indexOf('chrome-extension://') !== -1 && stack.indexOf('http') === -1)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ScamAnatomy &amp; ShieldCoach — Social Engineering Decoder &amp; Reflex Arena</title>
